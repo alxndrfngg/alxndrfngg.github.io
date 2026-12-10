@@ -1,0 +1,1747 @@
+/* ==========================================================================
+   Portfolio styles
+   --------------------------------------------------------------------------
+   Contents (in page order)
+     1. Fonts and design tokens
+     2. Base elements
+     3. Display type (the italic serif headings)
+     4. Page layout (+ fixed background)
+     5. 9-column grid
+     6. Header: title, horses, summary
+     7. Nav
+     8. Horse animations (hover behaviour)
+     9. Projects
+    10. Previously (CV)
+    11. About + contact
+    12. Footer
+    13. Case study pages (CaseStudy.html)
+
+   Breakpoints used below
+     767px  phones / below tablet: hover effects off, mobile summary layout
+     700px  grid columns stack, nav and About art go back into the flow
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. Fonts and design tokens
+   ========================================================================== */
+
+/* IBM Plex Sans is loaded by a <link> in each page's <head> (not an @import
+   here: an @import only starts downloading once this file has arrived, which
+   holds up the first paint). New pages need the same three <link> lines. */
+
+:root {
+  /* Colours */
+  --color-bg: #ffffff;
+  --color-text: #414141;       /* the site's "black": text and horses */
+  --color-muted: #656d76;      /* secondary text */
+  --color-accent: #2f6feb;     /* links, focus outlines */
+
+  /* Fonts */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Times New Roman", Times, serif;
+
+  /* Spacing */
+  --space: 1rem;               /* 16px */
+  --page-margin: 2.5rem;       /* 40px from every edge of the window */
+
+  /* Liquid glass on the project cards (section 9) */
+  --glass-tint: 225, 242, 254;     /* cool pale blue, as R, G, B */
+  --glass-tint-amount: 0.16;       /* how tinted the panel is (0 = clear) */
+  --glass-blur: 0.5px;             /* not used any more: blurring the busy dot
+                                      background behind every pane, on every
+                                      scroll frame, was a main cause of lag,
+                                      and at 0.5px it was barely visible */
+  --glass-saturate: 155%;          /* how much richer the colours behind look */
+  --glass-brightness: 0.96;        /* how much brighter (or darker, below 1) the background behind looks */
+  --glass-edge-light: 0.9;         /* highlight on the top and left edges */
+  --glass-edge-dark: 0;            /* darker line on the bottom and right edges */
+  --glass-rim: 40px;               /* thickness of the soft glow inside the rim */
+  --glass-sheen: 1;                /* diagonal reflection across the top-left */
+  --glass-shadow: 0.21;            /* shadow under the card */
+  --glass-radius: 9px;             /* corner roundness */
+
+  font-family: var(--font-sans);
+  font-size: 16px;             /* 1rem = 16px; all body text uses this */
+  line-height: 1.6;
+}
+
+
+/* ==========================================================================
+   2. Base elements
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Nav links glide to their section (skipped if the visitor prefers reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  padding: var(--page-margin);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+}
+
+em {
+  font-weight: 600;            /* semi-bold */
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+/* Hover effects throughout this file only apply on screens wider than an
+   iPad that have a mouse or trackpad:
+     @media (hover: hover) and (min-width: 1025px)
+   Touch screens and anything 1024px or narrower get no hover effects.
+   (script.js and background.js use the same test, canHover()) */
+
+@media (hover: hover) and (min-width: 1025px) {
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;                /* keeps the shape when the width/height in the
+                                  HTML (there so the page doesn't jump while
+                                  images load) is shrunk to fit */
+}
+
+
+/* ==========================================================================
+   3. Display type
+   The site's signature style: Times New Roman, italic, tightly spaced.
+   Each element sets its own size further down.
+   ========================================================================== */
+
+h2,
+#web-title,
+.P-image-header,
+.competency-header,
+.about-col h3,
+.project-title,
+.page-link {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.14em;
+}
+
+h2 {
+  font-size: 40px;
+}
+
+
+/* ==========================================================================
+   4. Page layout
+   ========================================================================== */
+
+header,
+main,
+footer {
+  padding-block: var(--space);
+}
+
+main section {
+  padding-block: calc(var(--space) * 2);
+}
+
+/* --- Fixed background ---
+   Sits behind everything and stays put while the page scrolls.
+   It's drawn by background.js onto a <canvas> as a grainy, dithered
+   gradient: an orange glow plus an 8 × 4 grid of pyramid tiles, printed as
+   solid #FB9134 dots whose density follows the gradient. All the settings
+   (colours, strengths, grain size) are in BG at the top of background.js;
+   experiment with them in background-lab.html. */
+
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;                 /* behind all page content */
+  pointer-events: none;        /* clicks go straight through to the page */
+  will-change: transform;      /* its own layer, so scrolling doesn't repaint it */
+}
+
+/* From the Previously section onwards, the orange background dims to 40%
+   (script.js adds "bg-dimmed" to <body>; scrolling back up removes it).
+   The dimming sweeps diagonally from the bottom-left corner to the top-right:
+   a mask with a soft diagonal edge, where everything behind the edge shows
+   at 40%. --dim-wipe is the edge's position along the diagonal, and
+   animating it moves the edge. Only the background canvas dims: the mouse
+   glow stays at full strength. */
+@property --dim-wipe {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -20%;
+}
+
+.page-bg .riso-canvas {
+  /* Edge sits just off the bottom-left corner: nothing dimmed. The start value
+     should be minus the edge width (the 20% below), so the sweep begins right
+     at the corner with no dead time. */
+  --dim-wipe: -20%;
+  -webkit-mask-image: linear-gradient(to top right,
+    rgba(0, 0, 0, 0.4) var(--dim-wipe),              /* 40%: the dimmed part */
+    #000 calc(var(--dim-wipe) + 20%));               /* 100%: the soft edge, then full */
+  mask-image: linear-gradient(to top right,
+    rgba(0, 0, 0, 0.4) var(--dim-wipe),
+    #000 calc(var(--dim-wipe) + 20%));
+  /* Gets going straight away, eases slightly at the end */
+  transition: --dim-wipe 1.8s cubic-bezier(0.2, 0.35, 0.7, 0.9);
+}
+
+body.bg-dimmed .page-bg .riso-canvas {
+  --dim-wipe: 100%;            /* edge past the top-right corner: all dimmed */
+}
+
+/* The canvases the script draws into (page background + About section) */
+.riso-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;  /* keeps each grain dot crisp */
+  pointer-events: none;
+}
+
+/* Glow that follows the mouse (script.js moves it with transform).
+   Hidden until the mouse moves, and fades out when it leaves the window. */
+.cursor-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.cursor-glow.is-visible {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   5. 9-column grid
+   --------------------------------------------------------------------------
+   Usage:
+     <div class="row">
+       <div class="col-3">...</div>   takes 3 of the 9 columns
+       <div class="col-6">...</div>   takes 6 of the 9 columns
+     </div>
+   - Spans in a row should add up to 9; anything past 9 wraps to a new line.
+   - .col-half takes 4.5 columns (two fill a row); .col fills what's left.
+   - Change --gutter on a .row to change the space between its columns.
+   - Below 700px wide, every column stacks to full width.
+   ========================================================================== */
+
+.row {
+  --gutter: var(--space);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gutter);
+}
+
+/* One column's width = (row width minus the 8 gaps) / 9 */
+.row > * {
+  --one-col: calc((100% - 8 * var(--gutter)) / 9);
+  min-width: 0;                /* lets long content shrink instead of overflowing */
+}
+
+/* Each span = n columns + the (n - 1) gaps inside it */
+.col-1    { flex: 0 0 var(--one-col); }
+.col-2    { flex: 0 0 calc(var(--one-col) * 2 + var(--gutter)); }
+.col-3    { flex: 0 0 calc(var(--one-col) * 3 + var(--gutter) * 2); }
+.col-4    { flex: 0 0 calc(var(--one-col) * 4 + var(--gutter) * 3); }
+.col-5    { flex: 0 0 calc(var(--one-col) * 5 + var(--gutter) * 4); }
+.col-6    { flex: 0 0 calc(var(--one-col) * 6 + var(--gutter) * 5); }
+.col-7    { flex: 0 0 calc(var(--one-col) * 7 + var(--gutter) * 6); }
+.col-8    { flex: 0 0 calc(var(--one-col) * 8 + var(--gutter) * 7); }
+.col-9    { flex: 0 0 100%; }
+.col-half { flex: 0 0 calc((100% - var(--gutter)) / 2); }
+.col      { flex: 1 1 0; }
+
+@media (max-width: 700px) {
+  .row > .col,
+  .row > [class^="col-"],
+  .row > [class*=" col-"] {
+    flex-basis: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   6. Header: title, horses, summary
+   ========================================================================== */
+
+/* Title on one row, summary on the next (the nav is fixed, so it isn't part of this) */
+header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--space) * 2);
+  padding-bottom: 9rem;        /* 144px of space before PROJECTS */
+}
+
+/* --- Title: PORTFOLIO, with the horses and "by alex fung" beside it --- */
+
+#title-block {
+  display: flex;
+  align-items: last baseline;  /* "by alex fung" sits on the same line as PORTFOLIO */
+  gap: calc(var(--space) * 2);
+}
+
+#web-title {
+  margin: 0;
+  font-size: 80px;
+  line-height: 1;              /* removes extra space above and below the big text */
+}
+
+/* Horses on top, "by alex fung" underneath, both left-aligned */
+#by-alex {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+#by-me {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* --- Horse graphics (see section 8 for how they animate) --- */
+
+.horses {
+  display: block;
+  max-width: 100%;
+  width: 200px;
+  height: auto;
+  transform: scaleX(-1);       /* flipped horizontally */
+}
+
+.horse-dot {
+  display: block;
+  width: 40px;
+  height: auto;
+}
+
+/* Horses use the site's black instead of the SVGs' own #111 */
+.horses > g,
+.horse-dot > g {
+  fill: var(--color-text);
+}
+
+/* --- Summary: portrait with the intro sentence beside it --- */
+
+.summary-intro {
+  display: flex;
+  align-items: flex-start;     /* tops lined up */
+  gap: 2.5rem;                 /* 40px */
+}
+
+.summary-intro p {
+  margin: 0;
+  max-width: 32rem;            /* about 3 lines */
+}
+
+.summary-intro em {
+  font-style: normal;          /* bold but upright */
+}
+
+#portrait {
+  flex: 0 0 auto;
+  width: 72px;
+  height: auto;
+  aspect-ratio: 1;             /* stays square, even when shrunk */
+  object-fit: cover;           /* crops instead of stretching a non-square photo */
+}
+
+/* Mobile: portrait centred on its own row, intro underneath */
+@media (max-width: 767px) {
+  .summary-intro {
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;       /* full width, so the portrait can centre */
+    gap: var(--space);
+  }
+}
+
+
+/* ==========================================================================
+   7. Nav
+   Fixed top right, stacked and right-aligned. The link for the section in
+   view gets aria-current="true" (set in script.js): it fades to 50% and
+   shows a ★. Hovering a link does the same.
+   ========================================================================== */
+
+.site-nav {
+  position: fixed;
+  top: var(--page-margin);
+  right: var(--page-margin);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  /* Light text + "difference" shows dark on white backgrounds and light on
+     the black About section, so the nav stays readable everywhere */
+  mix-blend-mode: difference;
+}
+
+.site-nav a {
+  position: relative;
+  color: #bebebe;              /* with "difference", shows as #414141 on white (#fff − #414141) */
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.site-nav a[aria-current="true"] {
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .site-nav a:hover {
+    text-decoration: none;
+    opacity: 0.5;
+  }
+
+  .site-nav a:hover::before {
+    opacity: 1;
+  }
+}
+
+/* The ★ sits to the left, outside the text, so nothing shifts when it appears */
+.site-nav a::before {
+  content: "★";
+  content: "★" / "";           /* decorative: screen readers skip it */
+  position: absolute;
+  right: 100%;
+  margin-right: 0.4em;
+  font-size: 0.7em;
+  font-style: normal;
+  line-height: 1.7;            /* roughly centres the smaller star on the text */
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.site-nav a[aria-current="true"]::before {
+  opacity: 1;
+}
+
+/* Small screens: back in the normal flow so it doesn't cover the title */
+@media (max-width: 700px) {
+  .site-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    mix-blend-mode: normal;
+  }
+
+  .site-nav a {
+    color: var(--color-text);
+  }
+}
+
+
+/* ==========================================================================
+   8. Horse animations
+   Horses stay still on one frame and only gallop on hover:
+   - the three horses (header and footer): when hovered directly
+   - each horse dot (Previously): when its whole job is hovered
+   "svg." makes these rules beat the animation rules inside each SVG's <style>.
+   ========================================================================== */
+
+svg.horses use,
+svg.horse-dot use {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  svg.horses:hover use,
+  .work-exp:hover svg.horse-dot use {
+    animation-play-state: running;
+  }
+}
+
+/* iPads, phones and small windows (no hover): the three horses gallop all the time */
+@media (max-width: 1024px), (hover: none) {
+  svg.horses use {
+    animation-play-state: running;
+  }
+}
+
+
+/* ==========================================================================
+   9. Projects
+   Each card is a col-3 link in a .row, with its text at the bottom.
+   ========================================================================== */
+
+/* Preview image: fixed to the centre of the screen, behind the cards (and
+   all the page's text), above the grainy background. script.js shows it
+   while a card is hovered, using that card's data-preview image. */
+.project-preview {
+  --preview-width: 40vw;       /* how big the image is */
+  --preview-speed: 0.2s;      /* fade in / out time */
+
+  position: fixed;
+  z-index: -1;                 /* same layer as .page-bg, but later in the
+                                  page, so it sits just above it */
+  left: 50%;
+  top: 50%;
+  /* --preview-size is set per card by script.js (data-preview-size) */
+  width: calc(var(--preview-width) * var(--preview-size, 1));
+  max-height: calc(70vh * var(--preview-size, 1));
+  object-fit: contain;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition:
+    opacity var(--preview-speed) ease,
+    transform var(--preview-speed) ease;
+  pointer-events: none;
+}
+
+.project-preview.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-preview {
+    transform: translate(-50%, -50%);
+    transition: opacity var(--preview-speed) ease;
+  }
+}
+
+.project-square {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 453 / 200;
+  padding: 2.25rem;            /* 36px */
+  color: inherit;
+
+  /* Liquid glass, cool-toned. What makes it read as glass:
+     - it's mostly clear: the dot pattern stays visible through it, only
+       softened by a light blur (heavy blur turns it into a white card)
+     - its edges catch light: bright along the top and left, a little
+       darker along the bottom and right, with a soft inner glow around the
+       rim like the thickness of a pane
+     - a diagonal sheen across the top-left (the ::before below)
+     All the settings are the --glass-* variables at the top of this file's
+     :root block (section 1). */
+  position: relative;
+  overflow: hidden;            /* keeps the sheen inside the rounded corners */
+  border-radius: var(--glass-radius);
+  border: 1px solid rgba(var(--glass-tint), 0.5);
+  background: rgba(var(--glass-tint), var(--glass-tint-amount));
+  -webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, var(--glass-edge-light)),   /* light catching the top and left edges */
+    inset -1px -1px 0 rgba(90, 110, 140, var(--glass-edge-dark)),   /* slightly darker bottom and right edges */
+    inset 0 0 var(--glass-rim) rgba(var(--glass-tint), 0.45),       /* soft glow inside the rim */
+    0 12px 32px rgba(50, 70, 100, var(--glass-shadow));             /* soft, slightly blue lift off the page */
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+/* Diagonal sheen: light reflecting off the top-left of the glass */
+.project-square::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    rgba(255, 255, 255, var(--glass-sheen)) 0%,
+    rgba(255, 255, 255, calc(var(--glass-sheen) * 0.25)) 28%,
+    rgba(255, 255, 255, 0) 45%
+  );
+  pointer-events: none;
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+}
+
+/* Text sits above the sheen */
+.project-square > * {
+  position: relative;
+}
+
+/* Hover: the glass catches a little more light and lifts slightly */
+@media (hover: hover) and (min-width: 1025px) {
+  .project-square:hover {
+    text-decoration: none;
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 1),
+      inset -1px -1px 0 rgba(90, 110, 140, calc(var(--glass-edge-dark) * 1.25)),
+      inset 0 0 calc(var(--glass-rim) * 1.33) rgba(var(--glass-tint), 0.6),
+      0 16px 38px rgba(50, 70, 100, calc(var(--glass-shadow) * 1.4));
+    transform: translateY(-2px);
+  }
+
+  .project-square:hover::before {
+    opacity: 1;                /* the sheen brightens on hover */
+  }
+
+  .project-square:hover .view-case {
+    opacity: 1;
+  }
+
+  .project-more button:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (hover: hover) and (min-width: 1025px) and (prefers-reduced-motion: reduce) {
+  .project-square:hover {
+    transform: none;
+  }
+}
+
+.project-square:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.P-image-header {
+  margin: 0 0 0.5rem;
+  font-size: 40px;
+  line-height: 1.1;
+  word-spacing: 0.125em;       /* a little extra space between words */
+}
+
+.P-image-subhead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+/* "View case study": 50% until the card is hovered or tabbed to (the
+   hover part is with the card's other hover effects, above) */
+.view-case {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.project-square:focus-visible .view-case {
+  opacity: 1;
+}
+
+/* No hover on iPads and phones, so it's always at full strength there */
+@media (max-width: 1024px), (hover: none) {
+  .view-case {
+    opacity: 1;
+  }
+}
+
+/* ARCHIVE button, centred under the cards */
+.project-more {
+  margin-top: calc(var(--space) * 2);
+  padding-top: var(--space);
+  text-align: center;
+}
+
+.project-more button {
+  padding: 0.5rem 1rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+
+/* ==========================================================================
+   10. Previously (CV)
+   ========================================================================== */
+
+#cv {
+  padding-bottom: 10rem;       /* 160px of white space before the About section */
+}
+
+/* Section heading with a link beside it, on the same baseline */
+.section-heading {
+  display: flex;
+  align-items: last baseline;  /* lines the link's word (not its ★) up with the heading */
+  gap: calc(1.5rem + 1em);     /* the original gap plus 1em (16px) */
+}
+
+/* --- Jobs ---
+   Jobs stack top to bottom. Each job is a .row: the summary (company, role
+   + horse, dates) on the left, as wide as its content, and the description
+   (col-4) beside it. --horse-gap is used twice: role → horse, and
+   horse → description. */
+
+#work-exp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.work-exp {
+  --horse-gap: 1.25rem;
+  align-items: flex-start;
+  gap: var(--horse-gap);
+}
+
+.job-summary {
+  flex: 0 0 auto;
+}
+
+/* Company name, small, above the role */
+.job-summary .place {
+  margin: 0;
+  font-family: inherit;        /* IBM Plex Sans, not the serif heading font */
+  font-size: 0.8125rem;        /* 13px */
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+/* Role with the horse beside it */
+.role-header {
+  display: flex;
+  align-items: center;
+  gap: var(--horse-gap);
+}
+
+.homepage-role {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.125rem;         /* 18px */
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Dates · work type */
+.job-meta {
+  margin: 0.125rem 0 0;
+  font-size: 0.6875rem;        /* 11px */
+  color: var(--color-muted);
+}
+
+.job-desc {
+  /* Pushed down by the company line's height (13px × 1.3) so its top
+     lines up with the role title. Update this if .place changes size. */
+  margin: calc(0.8125rem * 1.3) 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* --- Job hover ---
+   Default: description hidden (its space is kept, so nothing jumps), horse at 50%.
+   Hovering a job: description fades in, horse goes to 100% and gallops,
+   company name goes to weight 500. */
+
+.job-desc {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s;
+}
+
+.work-exp .horse-dot {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .work-exp:hover .job-desc {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .work-exp:hover .horse-dot {
+    opacity: 1;
+  }
+
+  .work-exp:hover .place {
+    font-weight: 500;
+  }
+}
+
+/* iPads, phones and small windows (no hover): everything is shown, and
+   nothing changes on tap */
+@media (max-width: 1024px), (hover: none) {
+  .job-desc {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .work-exp .horse-dot {
+    opacity: 1;
+  }
+}
+
+/* --- Skills and Tools: two halves of the grid --- */
+
+#competencies-section {
+  margin-top: 8rem;
+}
+
+.competency-header {
+  margin: 0 0 1rem;
+  font-size: 2rem;             /* 32px, same as "Hi, I'm Alex" */
+}
+
+#competencies-section p {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+#competencies-section em {
+  font-style: normal;          /* labels are bold but upright */
+}
+
+
+/* ==========================================================================
+   11. About + contact
+   Black, full width. The section (and footer) stretch past the 40px page
+   padding to the window edges, then add the same padding back inside so
+   the content still lines up with the rest of the page.
+   ========================================================================== */
+
+#about-contact,
+footer {
+  margin-inline: calc(-1 * var(--page-margin));
+  padding-inline: var(--page-margin);
+  background-color: #000;      /* pure black, unlike the #414141 text */
+  color: #fff;
+}
+
+#about-contact {
+  margin-bottom: calc(-1 * var(--space));  /* closes the gap left by main's bottom padding */
+  padding-top: calc(var(--space) * 2);
+  padding-bottom: calc(var(--space) * 3);
+}
+
+#about-contact h2 {
+  margin: 0;
+  color: #fff;
+}
+
+/* --- Grainy lime background ---
+   background.js draws a canvas into this section in the same grainy style as the
+   page background, but in lime (#C6FF6B): a glow plus the tile grid. It's
+   fixed to the window like the page background, so the two line up and the
+   background looks like it turns green as it passes behind the black.
+   clip-path keeps it inside this section. */
+#about-contact {
+  position: relative;
+  clip-path: inset(0);         /* clips the fixed canvas to this section */
+}
+
+#about-contact .about-bg,
+#about-contact .cursor-glow--about {
+  position: fixed;
+  z-index: -1;                 /* above the black background, below the content */
+}
+
+/* --- Artwork: flower, gradient and square ---
+   The flower box is two columns wide (col-2), starting halfway into column 1.
+   The square's size and position are percentages of the flower box, so they
+   scale together. Layers, bottom to top:
+     1. white background
+     2. flower drawing (black on transparent)
+     3. gradient, "difference" blend: purple background, lime marks
+     4. white square, "difference" blend: inverts the flower it covers      */
+
+.about-art {
+  position: relative;
+  isolation: isolate;          /* blending stays inside the artwork, away from the glow */
+  margin-left: calc(var(--one-col) / 2);
+}
+
+.about-flower {
+  position: relative;
+  isolation: isolate;          /* the gradient only blends with the flower */
+  aspect-ratio: 614 / 568;
+  background: #fff;
+}
+
+.about-flower object {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;        /* lets the hover reach .about-art (script.js) */
+}
+
+/* Black (top-left) leaves things unchanged; lime (bottom-right) turns the
+   white background purple and the black flower marks lime */
+.about-flower::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #000 15%, #a5e057 100%);
+  mix-blend-mode: difference;
+  pointer-events: none;
+  /* Cuts out the square's area so no gradient shows inside it.
+     Uses the same numbers as .about-square: keep them in sync. */
+  clip-path: polygon(0 0, 100% 0, 100% 9%, 49% 9%, 49% 58%, 100% 58%, 100% 100%, 0 100%);
+}
+
+/* Overlaps the flower's top-right corner and sticks out past it.
+   Where it sticks out there's nothing to invert, so it stays white. */
+.about-square {
+  position: absolute;
+  top: 9%;
+  left: 49%;
+  width: 77%;
+  height: 49%;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+
+/* --- Text: "Hi, I'm Alex" and the two paragraphs, starting at column 5 --- */
+
+.about-col {
+  margin-left: calc(var(--one-col) * 1.5 + var(--gutter) * 2);
+}
+
+/* A black strip behind each line of text (like a highlighter), so the dot
+   pattern doesn't break up the letters but still shows between the lines.
+   box-decoration-break: clone gives every line its own padded strip. */
+.text-bg {
+  padding: 0.1em 0.3em;
+  background: rgba(0, 0, 0, 0.75);   /* higher = clearer text, lower = more dots show through */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.about-col h3 {
+  margin: 0 0 1rem;
+  font-size: 2rem;             /* 32px */
+}
+
+.about-text {
+  margin: 0 0 1rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+
+/* "★ Certified goofy ahh dude ★": its own block, ready to animate.
+   inline-block makes it only as wide as its text, so it can be moved,
+   rotated or scaled with transform without pushing anything else around
+   (transforms never change the layout). */
+.goofy-badge {
+  display: inline-block;
+  margin: 0 0 1rem;
+}
+
+/* Wave text: script.js splits .wave-text into one .wave-letter per character.
+   Each letter bobs up and down; --i (its position) delays it slightly more
+   than the letter before, so together they form a travelling sine wave.
+   Tuning: --wave-height (how high), --wave-speed (one full bob),
+   --wave-spread (delay between letters: bigger = longer, gentler wave). */
+.wave-text {
+  --wave-height: 0.25em;
+  --wave-speed: 1.6s;
+  --wave-spread: 0.08s;
+  white-space: pre;            /* keeps the spaces between words */
+}
+
+.wave-letter {
+  display: inline-block;       /* needed for transform to move it */
+  animation: wave var(--wave-speed) ease-in-out infinite;
+  animation-delay: calc(var(--i) * var(--wave-spread) - 10s);  /* -10s: already mid-wave on load */
+}
+
+@keyframes wave {
+  0%, 100% { transform: translateY(calc(var(--wave-height) * -1)); }
+  50%      { transform: translateY(var(--wave-height)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-letter {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .about-art,
+  .about-col {
+    margin-left: 0;
+  }
+
+  #about-contact .about-art {
+    flex-basis: 70%;           /* leaves room for the square to stick out */
+  }
+}
+
+/* --- CONTACT and LINKEDIN, bottom right (styled by .page-link, just below) --- */
+
+.contact-links {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  margin-top: 6rem;
+}
+
+
+/* --- .page-link: a display-type link with a ★ above and a small dithered
+   glow behind it (CONTACT, LINKEDIN, Resume). background.js draws the glow
+   with the same dots as the background, and grows it on hover.
+   Each link's colours can be changed where it's used (e.g. .contact-links
+   above, .section-heading .page-link below). Tweak, then reload. --- */
+
+/* Glow settings, shared with the case studies' "Back to home" link */
+.page-link,
+.go-back {
+  --link-glow-color: 251, 145, 52;      /* R, G, B (the background's orange) */
+  --link-glow-strength: 0.7;            /* dot density in the middle (1 = solid) */
+  --link-glow-opacity: 1;               /* opacity of each dot */
+  --link-glow-size: 90%;                /* glow width compared to the word */
+  --link-glow-hover-size: 150%;         /* ...and when the link is hovered */
+}
+
+.page-link {
+  --link-color: var(--color-text);
+
+  position: relative;
+  isolation: isolate;                   /* keeps each glow behind its own link */
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--link-color);
+}
+
+/* CONTACT and LINKEDIN: white text and a green glow, on the black background */
+.contact-links .page-link {
+  --link-color: #fff;
+  --link-glow-color: 165, 224, 87;      /* R, G, B (the flower's green) */
+}
+
+/* Resume only: the text and ★ rest see-through and come up to full on
+   hover/focus (the glow stays full). This fades the colour rather than
+   using opacity, which would fade the glow behind too.
+   Note: 0.4 is below the large-text contrast minimum (3:1); ~0.8 would
+   pass even on the densest orange. */
+.section-heading .page-link {
+  --link-rest-opacity: 0.4;
+  color: rgb(65 65 65 / var(--link-rest-opacity));   /* #414141, see-through */
+  transition: color 0.3s ease;
+}
+
+.section-heading .page-link:focus-visible {
+  color: var(--color-text);
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .section-heading .page-link:hover {
+    color: var(--color-text);
+  }
+}
+
+/* No hover on iPads and phones, so Resume is always at full strength there */
+@media (max-width: 1024px), (hover: none) {
+  .section-heading .page-link {
+    color: var(--color-text);
+  }
+}
+
+/* No underline on hover: the growing glow is the hover effect */
+.page-link:hover {
+  text-decoration: none;
+}
+
+.page-link::before {
+  content: "★";
+  content: "★" / "";           /* decorative: screen readers skip it */
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+/* The glow canvas background.js puts inside each link (it sets the size
+   and position) */
+.link-glow {
+  position: absolute;
+  z-index: -1;
+  image-rendering: pixelated;  /* keeps each dot crisp */
+  pointer-events: none;
+}
+
+
+/* ==========================================================================
+   12. Footer
+   Credit on the left, white horses on the right. Shares the black
+   background with the About section (see section 11).
+   ========================================================================== */
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space);
+  margin-bottom: calc(-1 * var(--page-margin));  /* runs to the bottom of the window */
+  padding-bottom: var(--page-margin);
+  font-size: 0.875rem;
+}
+
+footer p {
+  margin: 0;
+}
+
+footer .horses {
+  width: 240px;
+}
+
+footer .horses g {
+  fill: #fff;
+}
+
+
+/* ==========================================================================
+   13. Case study pages
+   Only applies to pages with <body class="case-study"> (CaseStudy.html).
+   Uses the same 9-column grid:
+     - header: hero image (col-6) with the project facts beside it (col-3)
+     - main:   section links (col-2, sticky) and the story (col-4)
+   ========================================================================== */
+
+/* --- Header: back link, title, hero + facts --- */
+
+.case-study header {
+  gap: var(--space);
+  padding-bottom: 3rem;
+}
+
+.case-study .project-intro {
+  align-self: stretch;         /* full width (the header lines its items up on the left) */
+  margin-top: 0.5rem;
+}
+
+/* Gets the same orange dithered glow as the Resume link (the --link-glow-*
+   settings with .page-link in section 11; drawn by background.js) */
+.go-back {
+  --link-glow-size: 72%;         /* 20% smaller than the Resume glow (90%) */
+  --link-glow-hover-size: 120%;  /* ...and on hover (Resume: 150%) */
+
+  position: relative;
+  isolation: isolate;          /* keeps the glow behind this link only */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.go-back:hover {
+  text-decoration: none;
+}
+
+/* The horse beside it: a still frame until the link is hovered or focused */
+.go-back .horse-dot {
+  width: 64px;
+  transform: scaleX(-1);       /* flipped, so it runs the other way */
+}
+
+.go-back:focus-visible svg.horse-dot use {
+  animation-play-state: running;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .go-back:hover svg.horse-dot use {
+    animation-play-state: running;
+  }
+}
+
+.project-title {
+  margin: 0;
+  font-size: 80px;
+  line-height: 1;
+}
+
+/* Grey placeholder until an image goes in; an image fills it, cropped */
+.project-intro-hero,
+.project-image {
+  overflow: hidden;
+  background: #bdbdbd;
+}
+
+/* Once an image is inside, the grey goes */
+.project-intro-hero:has(img) {
+  background: none;
+}
+
+/* Case study images sit on a pane of glass, like the project cards
+   (section 9): the whole image shows, uncropped, inside a glass frame */
+.project-image:has(img, video) {
+  position: relative;
+  aspect-ratio: auto;          /* the frame takes the image's own shape */
+  padding: 0.75rem;            /* the glass showing around the image */
+  margin-inline: -0.75rem;     /* the same amount out into the margins, so the
+                                  image itself lines up with the column edges */
+  border-radius: var(--glass-radius);
+  border: 1px solid rgba(var(--glass-tint), 0.5);
+  /* No backdrop-filter here (unlike the cards): the image covers nearly all
+     of the pane, so it was costing a lot on every scroll frame for a thin
+     strip; the tint, edges and sheen carry the glass look */
+  background: rgba(var(--glass-tint), var(--glass-tint-amount));
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, var(--glass-edge-light)),
+    inset -1px -1px 0 rgba(90, 110, 140, var(--glass-edge-dark)),
+    inset 0 0 var(--glass-rim) rgba(var(--glass-tint), 0.45),
+    0 12px 32px rgba(50, 70, 100, var(--glass-shadow));
+}
+
+/* The same diagonal sheen as the cards, behind the image */
+.project-image:has(img, video)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    rgba(255, 255, 255, var(--glass-sheen)) 0%,
+    rgba(255, 255, 255, calc(var(--glass-sheen) * 0.25)) 28%,
+    rgba(255, 255, 255, 0) 45%
+  );
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.project-image img,
+.project-image video {
+  position: relative;          /* above the sheen */
+  display: block;
+  height: auto;
+  object-fit: contain;
+  border-radius: calc(var(--glass-radius) - 4px);
+}
+
+.project-intro-hero {
+  aspect-ratio: 734 / 260;
+}
+
+.project-image {
+  aspect-ratio: 16 / 9;
+  margin-top: 2.5rem;
+}
+
+/* Big numbers with a label, side by side (e.g. the participant split) */
+.project-stats {
+  display: flex;
+  gap: 3rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-stats li {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* "Want to know more? reach out!" link at the end of a case study */
+.reach-out {
+  display: inline-flex;        /* a plain link ignores top margins; flex lines up the horses */
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 4em;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;           /* 24px */
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.14em;
+  word-spacing: 0.1em;         /* opens the spaces back up after the tight letters */
+  color: var(--color-text);    /* the site's "black" */
+}
+
+/* Only the text is underlined on hover, not the horses */
+.reach-out:hover {
+  text-decoration: none;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .reach-out:hover span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  .reach-out:hover svg.horse-dot use {
+    animation-play-state: running;
+  }
+}
+
+/* A horse on each side, facing the text. The horse faces right as drawn,
+   so the one after the text is flipped. Still on one frame until the link
+   is hovered or focused, then both gallop (see section 8). */
+.reach-out .horse-dot {
+  width: 2em;                  /* 48px at the link's 24px */
+}
+
+.reach-out .reach-out-horse-end {
+  transform: scaleX(-1);
+}
+
+.reach-out:focus-visible svg.horse-dot use {
+  animation-play-state: running;
+}
+
+.project-stats strong {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* "What else I got": links to the other case studies, at the very bottom of
+   a case study. A small label, then a black band with one project on the
+   left and one on the right. */
+.more-projects {
+  margin-top: 4rem;
+}
+
+.more-projects-label {
+  margin: 0 0 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-style: normal;          /* h2s are italic site-wide; not this label */
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.more-projects-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  padding: 1.25rem 1.5rem 2rem;
+  background: #000;
+}
+
+/* Each project gets the same green dithered glow as CONTACT and LINKEDIN on
+   the home page (drawn by background.js; grows on hover) */
+.more-projects-band a {
+  --link-glow-color: 165, 224, 87;      /* R, G, B (the flower's green) */
+  --link-glow-strength: 0.7;
+  --link-glow-opacity: 1;
+  --link-glow-size: 90%;
+  --link-glow-hover-size: 150%;
+
+  position: relative;
+  isolation: isolate;          /* keeps each glow behind its own link */
+  /* Names stay on one line; the glows all match the shortest name's
+     (data-glow-same-size on the band, see background.js) */
+  font-family: var(--font-serif);
+  font-size: 2.25rem;          /* 36px */
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.14em;
+  word-spacing: 0.1em;         /* opens the spaces back up after the tight letters */
+  color: #fff;
+  text-decoration: none;
+}
+
+/* The second project sits on the right, its lines lined up on the right */
+.more-projects-band a + a {
+  text-align: right;
+}
+
+/* No underline on hover: the growing glow is the hover effect */
+.more-projects-band a:hover {
+  text-decoration: none;
+}
+
+.more-projects-band a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 700px) {
+  .more-projects-band a {
+    font-size: 1.75rem;
+  }
+}
+
+/* Two images side by side (they stack on phones) */
+.project-image-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Each frame reaches 0.75rem out past its image (the glass edge), so add
+     both of those to the gap or the frames touch */
+  gap: calc(var(--space) + 1.5rem);
+  margin-top: 2.5rem;
+}
+
+.project-image-pair .project-image {
+  margin-top: 0;
+}
+
+/* A wide image beside a narrow (portrait) one: the wide one gets most of
+   the width, and both sit centred on each other instead of stretching. */
+.project-image-pair.wide-narrow {
+  grid-template-columns: 3fr 1fr;
+  align-items: center;
+}
+
+@media (max-width: 700px) {
+  .project-image-pair,
+  .project-image-pair.wide-narrow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A portrait image or video beside its text (a .row of two .col-half).
+   Stacks below 700px like every other .row. */
+.project-media-text {
+  /* 2rem between the image's frame and the text (the frame reaches 0.75rem
+     out past the image, so that's added on) */
+  --gutter: calc(2rem + 0.75rem);
+  margin-top: 2.5rem;
+  align-items: center;         /* text sits level with the middle of the video */
+}
+
+.project-media-text .project-image {
+  margin-top: 0;
+}
+
+/* Straight under a heading, the heading's own margin is enough */
+h2 + .project-media-text {
+  margin-top: 0;
+}
+
+/* Image switcher: a large image across all 4 of the story's columns, and
+   thumbnails beside it in the next page column to the right (out past the
+   story, into the empty columns); picking a thumbnail swaps the large image.
+   The switcher is one column + gutter wider than the story: with the story
+   4 columns + 3 gutters wide (W), one column is (W - 3 gutters) / 4, so
+   W + one column + one gutter = 125% + a quarter gutter. */
+.image-switcher {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space);
+  width: calc(125% + var(--space) * 0.25);
+  margin-top: 2.5rem;
+  align-items: start;
+}
+
+.image-switcher .image-switcher-main {
+  grid-column: span 4;
+  margin-top: 0;
+  margin-right: 0;               /* keep the glass clear of the thumbnails */
+}
+
+.image-switcher-thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.image-switcher-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.image-switcher-thumb img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  outline: 1px solid #d6d6d6;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+/* "Fig 1. Title" under the large image; changes with the thumbnail picked */
+.image-switcher-caption {
+  grid-column: 1 / span 4;
+  grid-row: 2;
+  margin: -0.25rem 0 0;          /* a little closer to the image above */
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* A thumbnail still waiting for its image: grey, and can't be picked */
+.image-switcher-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  background: #bdbdbd;
+  opacity: 0.6;
+}
+
+.image-switcher-thumb:disabled {
+  cursor: default;
+}
+
+.image-switcher-thumb[aria-pressed="true"] img {
+  opacity: 1;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .image-switcher-thumb:hover img {
+    opacity: 1;
+  }
+}
+
+.image-switcher-thumb[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.image-switcher-thumb[aria-pressed="true"] img {
+  outline: 2px solid var(--color-accent);
+}
+
+/* Phones: thumbnails go below the large image, side by side */
+@media (max-width: 700px) {
+  .image-switcher {
+    width: auto;                 /* back inside the story */
+  }
+
+  .image-switcher .image-switcher-main {
+    grid-column: 1 / -1;
+  }
+
+  .image-switcher-thumbs {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+}
+
+.project-intro-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-image img {
+  width: 100%;
+  cursor: zoom-in;             /* click to enlarge (script.js, section 7) */
+}
+
+/* Videos play and pause on click instead (script.js, section 8) */
+.project-image video {
+  width: 100%;
+  cursor: pointer;
+}
+
+/* A small "Paused" tag in the corner while it's paused */
+.project-image.is-paused::after {
+  content: "\275A\275A  Paused";
+  position: absolute;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Enlarged image: fills most of the screen over a dimmed, blurred page */
+.image-zoom {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+
+.image-zoom:not([open]) {
+  display: none;
+}
+
+.image-zoom::backdrop {
+  background: rgba(20, 28, 40, 0.75);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.image-zoom img {
+  max-width: 92vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: var(--glass-radius);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.image-zoom-close {
+  position: fixed;
+  top: 1rem;
+  right: 1.25rem;
+  border: none;
+  background: none;
+  color: #fff;
+  font-size: 2.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* No page scrolling behind the enlarged image */
+body.zoom-open {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .image-zoom[open] img {
+    animation: image-zoom-in 0.25s ease;
+  }
+}
+
+@keyframes image-zoom-in {
+  from { transform: scale(0.94); opacity: 0; }
+}
+
+/* Facts: two columns of label + value, lined up with the bottom of the hero */
+.project-facts {
+  align-self: flex-end;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem var(--gutter);
+  margin: 0;
+}
+
+.project-facts dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.project-facts dd {
+  margin: 0;
+}
+
+/* --- Main: sticky section links + the story --- */
+
+/* Stays in view at the top of the window once scrolled to */
+.project-nav {
+  position: sticky;
+  top: var(--page-margin);
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-top: calc(var(--space) * 2);   /* lines up with the first heading */
+}
+
+.project-nav a {
+  color: var(--color-text);
+  font-weight: 500;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+@media (hover: hover) and (min-width: 1025px) {
+  .project-nav a:hover {
+    text-decoration: none;
+    opacity: 1;
+  }
+
+  .project-nav a:hover .active-star {
+    display: inline;
+  }
+}
+
+/* The section in view (script.js sets aria-current): full strength, ★ in front */
+.project-nav a[aria-current="true"] {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.project-nav .active-star {
+  display: none;
+  margin-right: 0.5em;
+}
+
+.project-nav a:focus-visible .active-star,
+.project-nav a[aria-current="true"] .active-star {
+  display: inline;
+}
+
+/* Story text */
+.project-content h2 {
+  margin: 0 0 1rem;
+}
+
+.project-content h3 {
+  margin: 1.5rem 0 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.project-content p {
+  margin: 0;
+}
+
+/* Paragraphs that follow an image or another paragraph get some space */
+.project-content p + p,
+.project-content .project-image + p,
+.project-content .project-image-pair + p,
+.project-content .image-switcher + p {
+  margin-top: 1.5rem;
+}
+
+/* The problem, in larger type */
+.project-problem {
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+
+/* Small screens: the section links go back into the flow, above the story */
+@media (max-width: 700px) {
+  .project-nav {
+    position: static;
+  }
+
+  .project-title {
+    font-size: 48px;
+  }
+}
