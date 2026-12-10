@@ -586,6 +586,15 @@ svg.horse-dot use {
   transition: box-shadow 0.3s ease, transform 0.3s ease;
 }
 
+/* Phones: the card is as tall as its text (no fixed shape, which cut off
+   the top of the text at full width), with 2em above and below it */
+@media (max-width: 700px) {
+  .project-square {
+    aspect-ratio: auto;
+    padding-block: 2em;
+  }
+}
+
 /* Diagonal sheen: light reflecting off the top-left of the glass */
 .project-square::before {
   content: "";
